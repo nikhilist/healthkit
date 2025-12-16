@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Gym Log</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+            --text-secondary: #6b7280;
+            --success: #10b981;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            padding-bottom: 80px; /* Space for fixed button */
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 20px;
+        }
+
+        h1 { margin: 0; font-size: 1.5rem; }
+        p { margin: 5px 0 0; color: var(--text-secondary); font-size: 0.9rem; }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .exercise-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .exercise-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .tag {
+            background: #e0e7ff;
+            color: var(--primary);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .tag.back-focus {
+            background: #dcfce7;
+            color: #166534; /* Green for doctor orders */
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 1rem;
+            box-sizing: border-box;
+            -webkit-appearance: none; /* Removes iOS shadows */
+        }
+
+        /* Fixed Save Button */
+        .fab-container {
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            padding: 0 20px;
+        }
+
+        button.save-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            box-shadow: 0 4px 6px rgba(37, 99, 235, 0.3);
+            width: 100%;
+            max-width: 600px;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        button.save-btn:active {
+            transform: scale(0.98);
+        }
+
+        .history-link {
+            text-align: center;
+            display: block;
+            margin-top: 20px;
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Today's Session</h1>
+        <p>3-Day Split • Lower Back Focus</p>
+    </header>
+
+    <form id="workoutForm">
+        </form>
+
+    <a href="#" class="history-link" onclick="viewHistory()">View Local Logs (Console)</a>
+</div>
+
+<div class="fab-container">
+    <button type="button" class="save-btn" onclick="saveWorkout()">Finish & Save Workout</button>
+</div>
+
+<script>
+    // Configuration based on your gym photos & doctor requirements
+    const routine = [
+        { id: 'squat', name: 'Goblet Squats', target: 'Legs/Glutes', reps: '12-15', note: 'Watch form' },
+        { id: 'chest', name: 'Chest Press Machine', target: 'Chest', reps: '10-12', note: 'Body-Solid Rig' },
+        { id: 'row', name: 'Seated Cable Row', target: 'Upper Back', reps: '12', note: 'Posture focus' },
+        { id: 'legcurl', name: 'Seated Leg Curl', target: 'Hamstrings', reps: '12-15', note: 'Crucial for back' },
+        { id: 'legext', name: 'Leg Extension', target: 'Quads', reps: '12-15', note: 'Balance' },
+        { id: 'vkr', name: 'Vertical Knee Raises', target: 'Core', reps: '10-12', note: 'Power Tower' },
+        { id: 'hyper', name: 'Back Extension', target: 'Lower Back', reps: '2x10', note: 'Dr. Ordered', special: true },
+        { id: 'plank', name: 'Plank', target: 'Core', reps: '45s', note: 'Stability', special: true }
+    ];
+
+    const form = document.getElementById('workoutForm');
+
+    // Render the UI
+    function renderRoutine() {
+        form.innerHTML = routine.map(ex => `
+            <div class="card">
+                <div class="exercise-header">
+                    <span class="exercise-name">${ex.name}</span>
+                    <span class="tag ${ex.special ? 'back-focus' : ''}">${ex.target}</span>
+                </div>
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>Weight / Setting</label>
+                        <input type="number" id="${ex.id}_weight" placeholder="lbs">
+                    </div>
+                    <div class="input-group">
+                        <label>Sets / Reps</label>
+                        <input type="text" id="${ex.id}_reps" placeholder="${ex.reps}" value="${getLastLog(ex.id)}">
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // Helper to get last reps done from localStorage for "Progressive Overload"
+    function getLastLog(id) {
+        const history = JSON.parse(localStorage.getItem('gymLogs') || '[]');
+        if (history.length === 0) return '';
+        const lastSession = history[history.length - 1];
+        return lastSession.exercises[id]?.reps || '';
+    }
+
+    // Save Function
+    function saveWorkout() {
+        const sessionData = {
+            date: new Date().toISOString(),
+            exercises: {}
+        };
+
+        routine.forEach(ex => {
+            const weight = document.getElementById(`${ex.id}_weight`).value;
+            const reps = document.getElementById(`${ex.id}_reps`).value;
+            
+            if (weight || reps) {
+                sessionData.exercises[ex.id] = { weight, reps };
+            }
+        });
+
+        const history = JSON.parse(localStorage.getItem('gymLogs') || '[]');
+        history.push(sessionData);
+        localStorage.setItem('gymLogs', JSON.stringify(history));
+
+        alert('Workout Saved! Great job.');
+        // Optional: Reset form or redirect
+    }
+
+    function viewHistory() {
+        const history = JSON.parse(localStorage.getItem('gymLogs') || '[]');
+        console.table(history);
+        alert("Check your browser console for the raw JSON logs (Safety feature for now!)");
+    }
+
+    // Initialize
+    renderRoutine();
+
+</script>
+
+</body>
+</html>
